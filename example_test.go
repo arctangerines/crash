@@ -38,9 +38,9 @@ func FuzzClampAddition0(f *testing.F) {
 	var m int = 15
 	var want int = 15
 
-	f.Add(int(9), int(12))
+	f.Add(int(12), int(9))
 
-	f.Fuzz(func(t *testing.T, x int, y int) {
+	f.Fuzz(func(t *testing.T, y int, x int) {
 		v := ClampAddition(x, y, m)
 		if v > want {
 			t.Errorf("[%v] -> %v | Expected %v", name, v, want)

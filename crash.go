@@ -10,7 +10,6 @@ import (
 	"log"
 	"os"
 	"os/exec"
-	//"reflect"
 	"strings"
 	"text/template"
 )
@@ -244,8 +243,7 @@ func (annfunc *annotatedFunction) Print() {
 
 // TODO: Fetcher
 // FIXME: Add an error if the annotations are not one after the other and if
-//
-//	after the last annotation there is not a func
+// after the last annotation there is not a func
 func fetcher(freader *bufio.Reader) []annotatedFunction {
 	fmt.Fprintln(os.Stderr, "Fetching all annotations and their functions...")
 	// FIXME: perhaps we can fetch on demand
@@ -280,8 +278,6 @@ func fetcher(freader *bufio.Reader) []annotatedFunction {
 // TODO: Mapper
 func (annfunc *annotatedFunction) mapper() {
 	fmt.Fprintln(os.Stderr, "Mapping the annotations to the function...")
-	// toks := strings.Split(annfunc.functionStr, " ")
-	// fmt.Println(annfunc.functionStr)
 	// NOTE: Skip if its a method
 	var functionString string
 	if strings.Count(annfunc.FunctionStr, "(") == 2 {
@@ -305,7 +301,6 @@ func (annfunc *annotatedFunction) mapper() {
 	_, funcName, _ = strings.Cut(funcName, "func")
 	funcName = sansan(funcName)
 	annfunc.FunctionName = funcName
-	// fmt.Println(trimzz)
 	toks := strings.Split(trimzz, ",")
 	// NOTE: First map the parameters
 	for i, v := range toks {
@@ -323,7 +318,6 @@ func (annfunc *annotatedFunction) mapper() {
 		par.Lims = limitsVT[par.Datatype]
 		for j, _ := range annfunc.Annotations {
 			annfunc.Annotations[j].Parameters[par.Name] = par
-			// just grab the name
 		}
 		annfunc.SimpleParamList = append(annfunc.SimpleParamList, tok_pair[0])
 	}
@@ -338,7 +332,8 @@ func (annfunc *annotatedFunction) mapper() {
 		_, temp, _ := strings.Cut(v.Str, ":")
 		values, results, found := strings.Cut(temp, "where return")
 		if !found {
-			//	values, results, _ := strings.Cut(temp, "where return")
+			log.Println(v)
+			log.Fatalf("Could not find the return for this annotation.")
 		}
 		values = sansan(values)
 		tokz_val := strings.Split(values, ",")
@@ -349,8 +344,6 @@ func (annfunc *annotatedFunction) mapper() {
 		case OverflowTest:
 			for _, t := range tokz_val {
 				s := sansan(t)
-				//	tok_var := strings.Split(s, ",")
-
 				temp_param, check := annfunc.Annotations[i].Parameters[s]
 				if check == false {
 					log.Println(v)
@@ -363,7 +356,6 @@ func (annfunc *annotatedFunction) mapper() {
 			fallthrough
 		case CompleteTest:
 			for _, t := range tokz_val {
-				//FIXME: Fuzzing needs to be added here
 				s := sansan(t)
 				enableFuzz := false
 				if strings.HasPrefix(s, "fuzz(") {
@@ -393,9 +385,7 @@ func (annfunc *annotatedFunction) mapper() {
 					temp_param.Fuzz = true
 				}
 				annfunc.Annotations[i].Parameters[tok_val_pair[0]] = temp_param
-				// annfunc.Parameters[tok_val_pair[0]] = temp_param
 			}
-			// fmt.Println(tokz_val)
 		}
 		results = sansan(results)
 		switch results[:2] {
@@ -420,7 +410,6 @@ func (annfunc *annotatedFunction) mapper() {
 		simpleres = sansan(simpleres)
 		annfunc.Annotations[i].Retvalue = simpleres
 	}
-	// annfunc.Print()
 }
 
 // TODO: Builder
@@ -528,28 +517,26 @@ type ofTestWrapper struct {
 
 // We have to do this workaround to basically achieve
 // easier ranging of values
+// FIXME: ugly workaround
 type builderAnnFunc struct {
 	CompOp            string
 	FunctionName      string
 	FunctionStr       string
 	ReturnDatatype    ParamType
 	ReturnDatatypeStr string
-	// Annotation        annotation
-	Str             string
-	Kind            testType
-	Parameters      []params
-	FuzzParameters  []params
-	Retvalue        string
-	Fuzzing         bool
-	SimpleParamList []string
-	Method          bool
-	MethodType      string
+	Str               string
+	Kind              testType
+	Parameters        []params
+	FuzzParameters    []params
+	Retvalue          string
+	Fuzzing           bool
+	SimpleParamList   []string
+	Method            bool
+	MethodType        string
 }
 type bafs struct {
 	Bann []builderAnnFunc
 }
-
-// Might have to add another struct that is just an array of thta struct
 
 func (annfunc *annotatedFunction) builder(outF *os.File) {
 	if annfunc.ReturnDatatypeStr == "" {
@@ -579,7 +566,6 @@ func (annfunc *annotatedFunction) builder(outF *os.File) {
 			buildann_t.ReturnDatatypeStr = annfunc.ReturnDatatypeStr
 			buildann_t.Method = annfunc.Method
 			buildann_t.MethodType = annfunc.MethodType
-			// buildann_t.Annotation = v
 			buildann_t.SimpleParamList = annfunc.SimpleParamList
 
 			buildann_t.Str = v.Str
@@ -623,9 +609,6 @@ func main() {
 	}
 	freader := bufio.NewReader(f)
 	annfuncs := fetcher(freader)
-	// for _, v := range annfuncs {
-	//	v.Print()
-	// }
 	// FIXME: this has to be smarter lol
 	const imp = `
 	package main
@@ -638,8 +621,6 @@ func main() {
 		v.mapper()
 		v.builder(testFile)
 	}
-	// annfuncs[2].mapper()
-	// annfuncs[2].builder(testFile)
 	output, err := exec.Command("go", "fmt", testFileName).Output()
 	if err != nil {
 		log.Printf("Formatting failed with output: %v", output)
